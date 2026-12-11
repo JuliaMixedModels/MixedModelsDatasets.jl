@@ -101,7 +101,7 @@ Download every available dataset into the local cache, displaying a progress
 bar as they are fetched.
 """
 function download_all()
-    @showprogress asyncmap(x -> _download(x; info=false), collect(keys(DATASETS)))
+    @showprogress asyncmap(x -> _download(x; info=false), datasets())
     return nothing
 end
 
