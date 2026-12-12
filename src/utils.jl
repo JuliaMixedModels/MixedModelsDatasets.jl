@@ -29,8 +29,9 @@ function _download(nm::AbstractString; info=true)
     return get!(CACHED_DATASETS, nm) do
         nm in keys(DATASETS) ||
             throw(ArgumentError("Dataset \"$nm\" is not available.\nUse MixedModels.datasets() for available names."))
-        path = joinpath(CACHE[], nm * ".arrow")
         ds = DATASETS[nm]
+        ds.project == "grouplens" && return _download_grouplens(ds; info)
+        path = joinpath(CACHE[], nm * ".arrow")
         @debug "Expected: $(ds.sha2)"
         if isfile(path)
             checksum = bytes2hex(open(sha2_256, path))
@@ -51,6 +52,97 @@ function _download(nm::AbstractString; info=true)
         end
 
         return path
+    end
+end
+
+"""
+    _download_grouplens(ds; info=true)
+
+Return the local cache path for the MovieLens 1M dataset described by the registry
+entry `ds`, downloading it from GroupLens and converting it to Arrow if necessary.
+
+The MovieLens 1M license does not permit redistribution, so the original zip archive
+is downloaded and converted locally. The checksum in the registry is that of the archive,
+because the bytes of the converted file can depend on the version of Arrow.jl. The checksum
+is part of the name of the cached file so that a change in the archive invalidates the cache.
+"""
+function _download_grouplens(ds; info=true)
+    path = joinpath(CACHE[], string(ds.dsname, "-", first(ds.sha2, 16), ".arrow"))
+    isfile(path) && return path
+
+    # use a subdirectory of the cache so that the final `mv` is within a single filesystem
+    # and thus an interrupted conversion can't leave behind a partially written file
+    mktempdir(CACHE[]) do dir
+        archive = joinpath(dir, ds.filename)
+        info && @info "Downloading dataset..."
+        _download_bundled_ca(string("https://files.grouplens.org/datasets/movielens/",
+                                    ds.filename), archive)
+        checksum = bytes2hex(open(sha2_256, archive))
+        if ds.sha2 != checksum
+            @debug "Received: $(checksum)"
+            error("Downloaded file failed checksum verification.")
+        end
+        converted = joinpath(dir, "converted.arrow")
+        _convert_ml1m(archive, converted)
+        mv(converted, path; force=true)
+        info && @info "done"
+        return nothing
+    end
+
+    return path
+end
+
+"""
+    _convert_ml1m(archive, path)
+
+Convert the ratings in the MovieLens 1M zip `archive` to an Arrow file at `path`.
+"""
+function _convert_ml1m(archive, path)
+    # `ignorestatus` because the error for a failed process displays the full command, which
+    # on some Julia versions includes all environment variables and thus potentially secrets
+    cmd = ignorestatus(`$(p7zip()) e -so $archive ml-1m/ratings.dat`)
+    buffer = IOBuffer()
+    process = run(pipeline(cmd; stdout=buffer, stderr=devnull))
+    ratings = take!(buffer)
+    # 7-Zip does not treat a missing member as an error
+    (process.exitcode == 0 && !isempty(ratings)) ||
+        error("Failed to extract ratings from the MovieLens archive.")
+
+    G = String[]
+    H = String[]
+    Y = Int8[]
+    # each line has the form UserID::MovieID::Rating::Timestamp
+    for line in eachline(IOBuffer(ratings))
+        user, movie, rating = split(line, "::")
+        push!(G, lpad(user, 4, '0'))
+        push!(H, lpad(movie, 4, '0'))
+        push!(Y, parse(Int8, rating))
+    end
+    Arrow.write(path, (; G=Arrow.DictEncode(G), H=Arrow.DictEncode(H), Y))
+    return nothing
+end
+
+"""
+    _download_bundled_ca(url, path)
+
+Download `url` to `path`, falling back to the certificate authorities bundled with Julia if
+the server's certificate can't be verified with the default (usually system) ones.
+
+Not all systems trust the authority that issued the certificate used by GroupLens.
+"""
+function _download_bundled_ca(url, path)
+    try
+        return Downloads.download(url, path)
+    catch e
+        e isa Downloads.RequestError || rethrow()
+        downloader = nothing
+        if e.code == Downloads.Curl.CURLE_PEER_FAILED_VERIFICATION
+            downloader = Downloads.Downloader()
+            downloader.easy_hook = (easy, _) -> Downloads.Curl.setopt(easy,
+                                                                      Downloads.Curl.CURLOPT_CAINFO,
+                                                                      NetworkOptions.bundled_ca_roots())
+        end
+        return _download_with_retry(url, path; downloader)
     end
 end
 

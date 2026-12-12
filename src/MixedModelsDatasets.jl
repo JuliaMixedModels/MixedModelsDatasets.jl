@@ -4,9 +4,11 @@ using Arrow
 using DelimitedFiles
 using Downloads
 using Markdown
+using NetworkOptions
 using ProgressMeter
 using Scratch
 using SHA
+using p7zip_jll
 
 export dataset, datasets, description
 

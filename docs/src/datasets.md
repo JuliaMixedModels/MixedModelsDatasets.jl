@@ -658,6 +658,10 @@ fit(MixedModel, @formula(Y ~ 1 + (1 | G) + (1 | H)), dataset(:ml1m))
 
 Harper, F. M., & Konstan, J. A. (2016). The MovieLens datasets: History and context. *ACM Transactions on Interactive Intelligent Systems*, *5*(4), Article 19. https://doi.org/10.1145/2827872
 
+!!! note "License"
+    The MovieLens 1M license does not permit redistribution without separate permission, so this dataset is downloaded directly from [GroupLens](https://grouplens.org/datasets/movielens/1m/) and converted locally.
+    The license also restricts use to research and non-commercial purposes; see the [original README](https://files.grouplens.org/datasets/movielens/ml-1m-README.txt) for the full terms.
+
 ---
 
 ## ml32\_movies

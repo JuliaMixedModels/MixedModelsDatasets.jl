@@ -1,16 +1,18 @@
 name = "MixedModelsDatasets"
 uuid = "7e9fb7ac-9f67-43bf-b2c8-96ba0796cbb6"
 authors = ["Phillip Alday <me@phillipalday.com>", "Douglas Bates <dmbates@gmail.com>"]
-version = "0.2.4"
+version = "0.2.5"
 
 [deps]
 Arrow = "69666777-d1a9-59fb-9406-91d4454c9d45"
 DelimitedFiles = "8bb1440f-4735-579b-a4ab-409b98df4dab"
 Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
 Markdown = "d6f4376e-aef5-505a-96c1-9c027394607a"
+NetworkOptions = "ca575930-c2e3-43a9-ace4-1e988b2c1908"
 ProgressMeter = "92933f4c-e287-5a05-a399-4b506db050ca"
 SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 Scratch = "6c6a2e73-6563-6170-7368-637461726353"
+p7zip_jll = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
 
 [compat]
 Aqua = "0.8"
@@ -18,11 +20,13 @@ Arrow = "1, 2"
 DelimitedFiles = "1"
 Downloads = "1"
 Markdown = "1"
+NetworkOptions = "1"
 ProgressMeter = "1"
 SHA = "0.7, 1"
 Scratch = "1"
 Test = "1"
 julia = "1.10"
+p7zip_jll = "17"
 
 [extras]
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
